@@ -1,0 +1,5 @@
+.env
+/dados/
+.idea/
+.vscode/
+*.iml

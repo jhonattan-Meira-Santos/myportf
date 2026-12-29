@@ -1,0 +1,43 @@
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_0900_ai_ci
+    ports:
+      - "127.0.0.1:${DB_PORT:-3307}:3306"
+    volumes:
+      - mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u$$MYSQL_USER -p$$MYSQL_PASSWORD --silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      # A primeira inicialização pode demorar em discos lentos
+      start_period: 180s
+
+  # Aplicação completa: docker compose --profile app up -d --build
+  app:
+    profiles: [app]
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      UPLOAD_DIR: /dados/fotos
+    ports:
+      - "127.0.0.1:${APP_PORTA_LOCAL:-8095}:8095"
+    volumes:
+      - fotos:/dados/fotos
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+volumes:
+  mysql:
+  fotos:
